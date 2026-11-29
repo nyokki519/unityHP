@@ -24,6 +24,12 @@ window.UNITY_CONTENT = {
     },
   },
   photos: {
+    heroReading: {
+      src: "gallery-4.jpg",
+      width: 1050,
+      height: 1400,
+      alt: "カフェのテーブルを囲み、本を読むUnityの参加者たち",
+    },
     cafe: {
       src: "assets/images/gallery-1-1400.webp",
       srcset:
@@ -143,7 +149,7 @@ window.UNITY_CONTENT = {
     },
   },
   featured: {
-    hero: "cafe",
+    hero: "heroReading",
     introduction: "cafePortrait",
     community: "gathering",
   },

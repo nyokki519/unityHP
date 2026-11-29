@@ -18,10 +18,10 @@
     }
   };
   const safeImageUrl = (value) => {
-    // Single-file previews use embedded WebP photos; links remain HTTP(S) only.
+    // Single-file previews use embedded photos; links remain HTTP(S) only.
     if (
       typeof value === "string" &&
-      /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(value)
+      /^data:image\/(?:webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value)
     )
       return value;
     return safeUrl(value);

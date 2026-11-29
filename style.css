@@ -274,6 +274,9 @@ img {
 .hero-visual {
   z-index: -2;
 }
+.hero-photo {
+  background: #29251e;
+}
 .hero-photo:after {
   content: "";
   position: absolute;
@@ -286,7 +289,10 @@ img {
   );
 }
 .hero-photo img {
-  object-position: 50% 52%;
+  max-width: 1050px;
+  max-height: 1400px;
+  margin-inline: auto;
+  object-position: center;
 }
 .hero-masthead {
   position: absolute;
@@ -1612,9 +1618,6 @@ noscript {
     bottom: 24px;
     padding-top: 15px;
     font-size: 9px;
-  }
-  .hero-photo img {
-    object-position: var(--photo-mobile-position, 47% 50%);
   }
   .brand-strip {
     display: block;
