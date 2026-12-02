@@ -283,9 +283,10 @@ img {
   inset: 0;
   background: linear-gradient(
     180deg,
-    #10150e40 0%,
-    transparent 40%,
-    #10150e99 100%
+    #10150e55 0%,
+    transparent 38%,
+    #10150e2b 50%,
+    #10150eb8 92%
   );
 }
 .hero-photo img {
@@ -293,6 +294,15 @@ img {
   max-height: 1400px;
   margin-inline: auto;
   object-position: center;
+}
+.hero-masthead,
+.hero-kicker,
+.hero-copy .eyebrow,
+.hero h1,
+.hero-description,
+.hero .text-link,
+.hero-scroll {
+  text-shadow: 0 1px 7px #0b0e09a6;
 }
 .hero-masthead {
   position: absolute;
