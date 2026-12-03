@@ -233,8 +233,13 @@ try:
    opening.route('https://unity-analytics.vercel.app/api/public/events', lambda r: r.fulfill(status=503, json={'error': 'unavailable'}, headers={'Access-Control-Allow-Origin': '*'}))
    opening.goto(url, wait_until='domcontentloaded')
    opening.wait_for_function('window.__introStates.some(s=>s.includes("intro-pending"))')
-   assert opening.locator('#hero-title').is_visible()
-   assert not opening.locator('main').evaluate('(e)=>e.inert')
+   screen = opening.locator('.intro-screen.is-ready')
+   screen.wait_for()
+   rect = screen.bounding_box()
+   assert rect['width'] == width and rect['height'] == 950
+   assert opening.locator('main').evaluate('(e)=>e.inert')
+   opening.wait_for_selector('.intro-screen.is-leaving')
+   opening.wait_for_function('!document.documentElement.classList.contains("intro-pending")')
    opening.locator('.hero-actions a[href="#events"]').click()
    assert opening.evaluate('location.hash') == '#events'
    opening.wait_for_function('!document.documentElement.classList.contains("intro-pending")')
@@ -244,13 +249,13 @@ try:
    opening_context.close()
    video.save_as(str(artifacts / f'opening-{width}.webm'))
    assert page.evaluate('window.__cls') < 0.1, 'Opening must not cause visible layout shifts'
-   print(f'PASS {width}px: header trademark, immediate interaction, no anchor replay; video saved', flush=True)
+   print(f'PASS {width}px: full-screen logo, crossfade, no anchor replay; video saved', flush=True)
   normal = browser.new_context(reduced_motion='no-preference')
   guard = normal.new_page()
   guard.route('https://unity-analytics.vercel.app/api/public/events', lambda r: r.fulfill(status=503, json={}))
   guard.goto(url + '#organizer', wait_until='domcontentloaded')
   guard.wait_for_function('document.querySelector(".intro-screen")?.classList.contains("is-ready")')
-  assert guard.locator('#organizer').is_visible(), 'Direct section links remain visible during opening'
+  assert guard.locator('main').evaluate('(e)=>e.inert'), 'Direct section links replay the opening'
   guard.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=7500)
   guard.goto(url, wait_until='domcontentloaded')
   guard.keyboard.press('Escape')

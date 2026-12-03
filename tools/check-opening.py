@@ -32,7 +32,7 @@ try:
             ('iphone', 390, 844, {}, '', False),
             ('android', 360, 800, {}, '', False),
             ('slow-app', 390, 844, {'content.js': 5}, '', False),
-                    ('slow-css', 390, 844, {'style.css': 5}, '', False),
+            ('slow-css', 390, 844, {'style.css': 5}, '', False),
             ('safari-decode-rejected', 390, 844, {}, 'HTMLImageElement.prototype.decode = function(){return Promise.reject(new DOMException("decode failed", "EncodingError"))}', False),
             ('decode-unavailable', 390, 844, {}, 'HTMLImageElement.prototype.decode = undefined', False),
             ('line-anchor', 390, 844, {}, '', False),
@@ -65,23 +65,33 @@ try:
             if reduced:
                 page.wait_for_load_state('domcontentloaded')
                 assert page.locator('.intro-screen').count() == 0
-            else:
-                page.wait_for_function('window.__introVisible', timeout=8000)
-                if name == 'slow-app':
-                    assert page.evaluate('typeof UNITY_CONTENT') == 'undefined'
-                screen = page.evaluate("""() => {
-                  const element = document.querySelector('.intro-screen');
-                  if (!element) return null;
-                  const {width, height} = element.getBoundingClientRect();
-                  return {width, height, pointer: getComputedStyle(element).pointerEvents};
-                }""")
-                if screen:
-                    assert screen['width'] <= 58 and screen['height'] <= 76, screen
-                    assert screen['pointer'] == 'none', screen
-            page.wait_for_selector('main', state='attached')
-            assert page.locator('main').is_visible()
+                assert page.locator('main').is_visible()
+                assert not page.locator('main').evaluate('(e)=>e.inert')
+                assert not errors, errors
+                print(f'PASS mobile {name}: no motion, content available', flush=True)
+                context.close()
+                continue
+            page.wait_for_function('document.querySelector(".intro-screen")?.classList.contains("is-ready")', timeout=8000)
+            if name == 'slow-css':
+                assert not page.evaluate('document.getElementById("site-styles").sheet'), 'Logo must display before site CSS loads'
+            ready_at = page.evaluate('performance.now()')
+            page.evaluate('window.__crossfade=false;window.__fadeCheck=setInterval(function(){var s=document.querySelector(".intro-screen.is-leaving");if(s){var o=Number(getComputedStyle(s).opacity);if(o>0&&o<1)window.__crossfade=true}},50)')
+            box = page.locator('.intro-screen').bounding_box()
+            assert box['width'] == width and box['height'] == height, box
+            assert page.locator('.intro-mark').evaluate('(e)=>e.naturalWidth>0')
+            assert page.locator('main').evaluate('(e)=>e.inert')
+            if name == 'slow-app':
+                assert page.evaluate('typeof UNITY_CONTENT') == 'undefined', 'Opening must start before delayed app scripts'
+            page.wait_for_timeout(350)
+            opacity = float(page.locator('.intro-mark').evaluate('(e)=>getComputedStyle(e).opacity'))
+            assert 0 < opacity < 1, f'Logo must fade visibly: {opacity}'
+            page.screenshot(path=str(artifacts / f'opening-mobile-{name}.png'))
+            page.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=12000)
+            assert page.evaluate('window.__introVisible'), name
+            assert page.evaluate('performance.now()') - ready_at > 4400, 'Mobile opening must last about five seconds'
+            assert page.evaluate('window.__crossfade'), 'Site must be revealed with a gradual crossfade'
+            page.evaluate('clearInterval(window.__fadeCheck)')
             assert not page.locator('main').evaluate('(e)=>e.inert')
-            page.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=3500)
             page.wait_for_load_state('domcontentloaded')
             assert not errors, errors
             assert page.locator('.hero-photo img').count() == 1
@@ -92,9 +102,9 @@ try:
             if name == 'line-restore':
                 page.evaluate('dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}))')
                 page.wait_for_function('document.querySelector(".intro-screen")?.classList.contains("is-ready")')
-                assert not page.locator('main').evaluate('(e)=>e.inert')
+                assert page.locator('main').evaluate('(e)=>e.inert')
                 page.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=7500)
-            print(f'PASS mobile {name}: compact opening, content remains visible and interactive', flush=True)
+            print(f'PASS mobile {name}: visible opening, full viewport, content restored', flush=True)
             context.close()
         browser.close()
 finally:

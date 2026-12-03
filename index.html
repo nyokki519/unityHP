@@ -46,87 +46,135 @@
     />
     <!-- UNITY_OPENING_START -->
 <style id="unity-opening-style">
-/* The embedded opening mark occupies only the header's logo area. */
+/* Opening trademark: fade in, a brief pause, then reveal the photographic cover. */
 .intro-screen {
   display: none;
   position: fixed;
-  inset: 0 auto auto var(--page-edge, max(clamp(24px, 5.55vw, 80px), (100% - 1280px) / 2));
-  z-index: 31;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 1000;
+  background: #fefaf1;
   align-items: center;
-  width: 58px;
-  height: var(--header-height, 76px);
-  background: var(--paper, #f8f5ed);
-  pointer-events: none;
-  transition: opacity 220ms ease;
+  justify-content: center;
+  opacity: 1;
+  transition: opacity var(--intro-exit, 900ms) cubic-bezier(0.2, 0.65, 0.25, 1);
 }
 .intro-pending .intro-screen {
   display: flex;
 }
 .intro-identity {
-  width: 100%;
+  text-align: center;
+  padding: 24px;
 }
 .intro-mark {
   display: block;
+  margin: 0 auto;
+  width: clamp(165px, 21vw, 240px);
   height: auto;
-  width: 100%;
-  opacity: 0.65;
-  transform: translateY(2px);
-  transition: opacity 160ms ease, transform 160ms ease;
+  object-fit: contain;
+  opacity: 0;
+  transform: translateY(9px) scale(0.965);
+  transition:
+    opacity var(--intro-enter, 850ms) ease,
+    transform var(--intro-enter, 1200ms) cubic-bezier(0.16, 0.75, 0.3, 1);
 }
 .intro-caption {
-  display: none;
+  margin: 28px 0 0;
+  color: #5e4935;
+  font:
+    9px/1.5 Arial,
+    sans-serif;
+  letter-spacing: 0.21em;
+  opacity: 0;
+  transition: opacity 650ms ease 250ms;
 }
 .intro-screen.is-ready .intro-mark {
   opacity: 1;
   transform: none;
 }
+.intro-screen.is-ready .intro-caption {
+  opacity: 1;
+}
 .intro-screen.is-leaving {
   opacity: 0;
+  pointer-events: none;
 }
-@media (max-width: 900px) {
-  .intro-screen {
-    width: 49px;
+/* Fade only the viewport-sized cover; keep the long page out of a GPU layer. */
+.intro-pending .site-header,
+.intro-pending main,
+.intro-pending .site-footer {
+  visibility: hidden;
+}
+.intro-revealing .site-header,
+.intro-revealing main,
+.intro-revealing .site-footer {
+  visibility: visible;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  :root {
+    --intro-enter: 1400ms;
+    --intro-exit: 1800ms;
   }
-}
-@media (max-width: 600px) {
-  .intro-screen {
-    left: 24px;
-    height: 64px;
+  .intro-mark {
+    width: clamp(180px, 46vw, 250px);
+  }
+  .intro-caption {
+    transition-duration: 1000ms;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .intro-pending .intro-screen {
-    display: none;
+  .intro-mark {
+    transform: none !important;
+    transition: opacity var(--intro-enter, 850ms) ease !important;
+  }
+  .intro-screen {
+    transition: opacity var(--intro-exit, 900ms) ease !important;
+  }
+  .intro-caption {
+    transition: opacity 800ms ease !important;
   }
 }
 
 </style>
 <script id="unity-opening-runtime">
 "use strict";
-/* The embedded trademark briefly animates in the header without blocking the page. */
+/* Inlined before network dependencies. Every document entry gets an opening. */
 (function () {
   var root = document.documentElement;
   var current = null;
   var template = null;
   var wasHidden = document.hidden;
-  var hold = 180;
-  var fade = 220;
-  root.classList.add("intro-pending");
+  var mobile =
+    window.innerWidth <= 900 ||
+    (window.matchMedia &&
+      window.matchMedia("(max-width: 900px), (pointer: coarse)").matches);
+  var hold = mobile ? 3000 : 1250;
+  var fade = mobile ? 1800 : 950;
+  function prefersReducedMotion() {
+    return window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  if (!prefersReducedMotion()) root.classList.add("intro-pending");
 
   function start(screen) {
     if (current) return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       root.classList.remove("intro-pending");
       screen.remove();
       return;
     }
     if (!template) template = screen.cloneNode(true);
+    var regions = [];
     var timers = [];
     var finished = false;
     var launched = false;
     var revealing = false;
     var visibleAt = 0;
     var mark = screen.querySelector("img");
+    var observer;
     var state = { finish: finish, resume: launch, pause: pause };
     current = state;
     root.classList.add("intro-pending");
@@ -140,14 +188,36 @@
       timers.forEach(clearTimeout);
       timers = [];
     }
+    function lockRegions() {
+      if (finished) return;
+      document
+        .querySelectorAll(".site-header, main, .site-footer")
+        .forEach(function (node) {
+          if (regions.indexOf(node) < 0 && !node.inert) {
+            node.inert = true;
+            node.setAttribute("data-intro-inert", "");
+            regions.push(node);
+          }
+        });
+    }
     function finish() {
       if (finished) return;
       finished = true;
       clearTimers();
+      if (observer) observer.disconnect();
       root.classList.remove("intro-pending", "intro-revealing");
       screen.remove();
+      regions.forEach(function (node) {
+        node.inert = false;
+        node.removeAttribute("data-intro-inert");
+      });
       document.removeEventListener("keydown", skipOnKey);
+      document.removeEventListener("wheel", preventScroll);
+      document.removeEventListener("touchmove", preventScroll);
       current = null;
+    }
+    function preventScroll(event) {
+      event.preventDefault();
     }
     function skipOnKey(event) {
       if (
@@ -167,19 +237,43 @@
     }
     function siteReady() {
       var css = document.getElementById("site-styles");
-      return !css || Boolean(css.sheet);
+      var hero = document.querySelector(".hero-photo img");
+      // Older in-app browsers may not apply a preload link's load handler.
+      if (css && css.rel !== "stylesheet") css.rel = "stylesheet";
+      return (
+        document.readyState !== "loading" &&
+        (!css || (css.rel === "stylesheet" && css.sheet)) &&
+        hero &&
+        hero.complete &&
+        hero.naturalWidth > 0
+      );
     }
     function leave() {
       if (finished || document.hidden || revealing) return;
-      // Keep the letterhead until its normal stylesheet is available.
-      if (!siteReady() && Date.now() - visibleAt < 1500) {
-        later(leave, 80);
+      // Decode the first photograph underneath the logo before the crossfade.
+      if (!siteReady() && Date.now() - visibleAt < 10000) {
+        later(leave, 100);
         return;
       }
       revealing = true;
-      root.classList.add("intro-revealing");
-      screen.classList.add("is-leaving");
-      later(finish, fade + 80);
+      var hero = document.querySelector(".hero-photo img");
+      var begin = function () {
+        if (finished || document.hidden) return;
+        root.classList.add("intro-revealing");
+        screen.classList.add("is-leaving");
+        later(finish, fade + 80);
+      };
+      var begun = false;
+      var once = function () {
+        if (!begun) {
+          begun = true;
+          begin();
+        }
+      };
+      if (hero && typeof hero.decode === "function") {
+        hero.decode().then(once, once);
+        later(once, 300);
+      } else once();
     }
     function launch() {
       if (finished || launched || document.hidden) return;
@@ -199,7 +293,7 @@
           }
           screen.classList.add("is-ready");
           later(leave, hold);
-          later(finish, 2200);
+          later(finish, 14000);
         });
       });
     }
@@ -211,7 +305,15 @@
       root.classList.remove("intro-revealing");
       screen.classList.remove("is-ready", "is-leaving");
     }
+    lockRegions();
+    observer = new MutationObserver(lockRegions);
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
     document.addEventListener("keydown", skipOnKey);
+    document.addEventListener("wheel", preventScroll, { passive: false });
+    document.addEventListener("touchmove", preventScroll, { passive: false });
     // The trademark is embedded in the document: no image or JS fetch can skip it.
     mark.addEventListener("load", launch, { once: true });
     mark.addEventListener("error", launch, { once: true });
