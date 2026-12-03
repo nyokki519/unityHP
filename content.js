@@ -41,6 +41,7 @@ window.UNITY_CONTENT = {
       mobilePosition: "47% 50%",
     },
     cafePortrait: {
+      sizes: "(max-width: 600px) calc(100vw - 48px), (max-width: 900px) 37vw, (min-width: 1440px) 472px, 33vw",
       src: "assets/images/latte-workshop-768.webp",
       srcset:
         "assets/images/latte-workshop-480.webp 480w, assets/images/latte-workshop-768.webp 768w",
@@ -72,26 +73,46 @@ window.UNITY_CONTENT = {
       src: "assets/images/community-gathering-1024.webp",
       srcset:
         "assets/images/community-gathering-480.webp 480w, assets/images/community-gathering-960.webp 960w, assets/images/community-gathering-1024.webp 1024w",
+      sizes: "(max-width: 600px) calc(100vw - 48px), min(1280px, 89vw)",
       width: 1024,
       height: 768,
       alt: "会場に集まり、交流を楽しむUnityの参加者たち",
-      position: "50% 65%",
+      position: "50% 83%",
       mobilePosition: "50% 65%",
     },
     coffee: {
       src: "assets/images/latte-art-768.webp",
       srcset:
         "assets/images/latte-art-480.webp 480w, assets/images/latte-art-768.webp 768w",
+      sizes: "(max-width: 600px) calc(88vw - 42px), (max-width: 900px) calc(29.7vw - 15px), min(406px, calc(29.7vw - 21px))",
       width: 768,
       height: 1024,
       alt: "木のテーブルに置かれた猫のラテアート",
       position: "50% 57%",
       mobilePosition: "50% 57%",
     },
+    eventCommunity: {
+      src: "assets/images/gallery-5-1400.webp",
+      srcset:
+        "assets/images/gallery-5-480.webp 480w, assets/images/gallery-5-960.webp 960w, assets/images/gallery-5-1400.webp 1400w",
+      width: 1400,
+      height: 1050,
+      alt: "テーブルを囲んで交流する参加者たち",
+    },
+    eventCafe: {
+      src: "assets/images/event-cafe-kai-500.webp",
+      srcset:
+        "assets/images/event-cafe-kai-480.webp 480w, assets/images/event-cafe-kai-500.webp 500w",
+      width: 500,
+      height: 333,
+      alt: "カフェのテーブルに置いたラテ",
+    },
     venue: {
+      avifSrcset: "assets/images/event-osaki-480.avif 480w, assets/images/event-osaki-720.avif 720w",
       src: "assets/images/event-osaki-720.webp",
       srcset:
         "assets/images/event-osaki-480.webp 480w, assets/images/event-osaki-720.webp 720w",
+      sizes: "(max-width: 600px) min(90vw, calc(100vw - 48px)), min(733px, calc(51.9vw - 13px))",
       width: 720,
       height: 480,
       alt: "大きな窓と木のテーブルがあるカフェの店内",
@@ -99,6 +120,8 @@ window.UNITY_CONTENT = {
     },
     yabu: {
       src: "assets/images/organizer-yabu-700.webp",
+      srcset: "assets/images/organizer-yabu-480.webp 480w, assets/images/organizer-yabu-700.webp 700w",
+      sizes: "(max-width: 600px) min(285px, calc(100vw - 48px)), min(440px, 40vw)",
       width: 700,
       height: 700,
       alt: "Unity代表のやぶ",
@@ -106,6 +129,7 @@ window.UNITY_CONTENT = {
     },
     sayaka: {
       src: "assets/images/organizer-sayaka-700.webp",
+      srcset: "assets/images/organizer-sayaka-480.webp 480w, assets/images/organizer-sayaka-700.webp 700w",
       width: 700,
       height: 700,
       alt: "運営メンバーのさやか",
@@ -113,6 +137,7 @@ window.UNITY_CONTENT = {
     },
     michika: {
       src: "assets/images/organizer-michika-700.webp",
+      srcset: "assets/images/organizer-michika-480.webp 480w, assets/images/organizer-michika-700.webp 700w",
       width: 700,
       height: 700,
       alt: "運営メンバーのみちか",
@@ -155,15 +180,15 @@ window.UNITY_CONTENT = {
   },
   gallery: [
     {
-      photo: "darts",
-      category: "sport",
-      caption: "初めましても、一緒に楽しむうちに。",
-      layout: "landscape",
-    },
-    {
       photo: "conversation",
       category: "community",
       caption: "遊びの合間に、話が弾む。",
+      layout: "landscape",
+    },
+    {
+      photo: "darts",
+      category: "sport",
+      caption: "初めましても、一緒に楽しむうちに。",
       layout: "landscape",
     },
     {
@@ -179,7 +204,7 @@ window.UNITY_CONTENT = {
     {
       title: "カフェ会",
       category: "CAFE",
-      image: "coffee",
+      image: "eventCafe",
       date: null,
       time: null,
       location: "品川エリア",
@@ -190,7 +215,7 @@ window.UNITY_CONTENT = {
     {
       title: "出会いと成長のある交流会",
       category: "COMMUNITY",
-      image: "venue",
+      image: "eventCommunity",
       date: null,
       time: null,
       location: "東京・大崎エリア",
@@ -201,7 +226,6 @@ window.UNITY_CONTENT = {
     {
       title: "一緒に遊ぶと、ぐっと近づく。",
       category: "SPORT",
-      image: "darts",
       date: null,
       time: null,
       location: "東京都内",
@@ -220,6 +244,7 @@ window.UNITY_CONTENT = {
     message:
       "美味しいものを巡るのが大好きで、年間300店舗以上開拓しています。お互いに成長できる関係が理想です。",
   },
+  hostPhotoSizes: "(max-width: 600px) min(180px, calc(50vw - 35px)), (max-width: 900px) calc(32vw - 18px), (max-width: 1100px) calc(20vw - 16px), min(241px, calc(18.2vw - 21px))",
   hosts: [
     {
       id: "sayaka",

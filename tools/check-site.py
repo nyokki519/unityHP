@@ -41,7 +41,7 @@ try:
   # The live Analytics API is not deployed/verified; test the real fallback UI.
   page.route('https://unity-analytics.vercel.app/api/public/events', lambda r: r.fulfill(status=503, json={'error': 'unavailable'}, headers={'Access-Control-Allow-Origin': '*'}))
   page.add_init_script('window.__cls=0; new PerformanceObserver(l=>l.getEntries().forEach(e=>{if(!e.hadRecentInput) window.__cls+=e.value})).observe({type:"layout-shift",buffered:true})')
-  for width in (1440, 1280, 768, 414, 393, 390, 375):
+  for width in (1440, 1280, 1024, 768, 430, 414, 393, 390, 375):
    page.set_viewport_size({'width': width, 'height': 950})
    page.goto(url, wait_until='networkidle')
    page.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=7500)
@@ -96,6 +96,23 @@ try:
    for href in page.locator('a[href^="#"]').evaluate_all('(es)=>es.map(e=>e.getAttribute("href"))'):
     assert page.locator(href).count() == 1, href
    assert page.locator('.event-card').count() == 3
+   for card in page.locator('.event-card').all():
+    image = card.locator('.event-photo')
+    if image.count() == 0:
+     assert 'event-card-text' in card.get_attribute('class')
+     description = card.locator('p').bounding_box()
+     action = card.locator('a').bounding_box()
+     assert action['y'] >= description['y'] + description['height']
+     continue
+    photo = image.bounding_box()
+    assert photo is not None
+    heading = card.locator('h3').bounding_box()
+    if width <= 600:
+     assert photo['y'] + photo['height'] <= heading['y']
+     assert abs(photo['width'] - card.bounding_box()['width']) < 1
+     assert abs(heading['width'] - photo['width']) < 1
+    else:
+     assert photo['x'] + photo['width'] <= heading['x']
    assert page.locator('.event-card time').count() == 0
    assert all('参加申込フォームへ' in label for label in page.locator('[data-link="registration"]').all_text_contents())
    assert '最新の募集を見る' not in page.locator('body').inner_text()
@@ -109,9 +126,17 @@ try:
    trigger = page.locator('.gallery-open').first
    trigger.click()
    assert page.locator('.gallery-dialog').is_visible()
-   assert page.locator('.lightbox-caption').inner_text() == '初めましても、一緒に楽しむうちに。'
-   page.keyboard.press('ArrowRight')
    assert page.locator('.lightbox-caption').inner_text() == '遊びの合間に、話が弾む。'
+   if width <= 600:
+    enlarged = page.locator('.lightbox-image')
+    enlarged.evaluate('(image) => image.decode()')
+    painted_width = enlarged.evaluate("""image => {
+     const { width, height } = image.getBoundingClientRect();
+     return Math.min(width, height * image.naturalWidth / image.naturalHeight);
+    }""")
+    assert painted_width >= trigger.locator('img').bounding_box()['width']
+   page.keyboard.press('ArrowRight')
+   assert page.locator('.lightbox-caption').inner_text() == '初めましても、一緒に楽しむうちに。'
    page.keyboard.press('ArrowLeft')
    page.locator('[aria-label="前の写真"]').click()
    assert page.locator('.lightbox-caption').inner_text() == 'ボールを追いかけて、距離が縮まる。'
@@ -135,6 +160,68 @@ try:
     page.locator('#organizer').screenshot(path=str(artifacts / f'people-{width}.png'), style='.site-header, .skip-link {visibility:hidden!important}')
    assert page.evaluate('window.__cls') < 0.1, 'Opening must not cause visible layout shifts'
    print(f'PASS {width}px: profiles, photos, links, menu, FAQ, no overflow; CLS {page.evaluate("window.__cls"):.4f}', flush=True)
+  zoom = context.new_page()
+  zoom.route('**/api/public/events', lambda r: r.fulfill(status=503, json={}))
+  for width in (320, 390, 601, 768, 1024, 1440):
+   zoom.set_viewport_size({'width': width, 'height': 844})
+   zoom.goto(url)
+   zoom.locator('.hero :is(h1, span, p, a, .hero-masthead)').evaluate_all("""nodes => {
+     const sizes = nodes.map(node => parseFloat(getComputedStyle(node).fontSize));
+     nodes.forEach((node, index) => node.style.fontSize = sizes[index] * 2 + 'px');
+   }""")
+   zoom.locator('#community-title').evaluate("""title => {
+    title.style.fontSize = parseFloat(getComputedStyle(title).fontSize) * 2 + 'px';
+   }""")
+   assert zoom.evaluate("""() => {
+     const rect = selector => document.querySelector(selector).getBoundingClientRect();
+     const communityTitle = rect('#community-title');
+     const communityPhoto = rect('.community-visual');
+     return rect('#hero-title').top >= rect('.site-header').bottom &&
+       rect('.hero-copy').bottom <= rect('.hero-scroll').top &&
+       rect('.hero-scroll').bottom <= rect('.hero').bottom &&
+       communityTitle.top >= communityPhoto.top &&
+       communityTitle.bottom <= communityPhoto.bottom &&
+       document.documentElement.scrollWidth <= innerWidth;
+   }""")
+  for width, height in ((320, 568), (375, 667), (568, 320), (844, 390)):
+   zoom.set_viewport_size({'width': width, 'height': height})
+   zoom.goto(url)
+   for action in zoom.locator('.hero-actions a').all():
+    box = action.bounding_box()
+    assert box['y'] + box['height'] <= height, f'Hero action outside the first {width}×{height} view'
+  zoom.set_viewport_size({'width': 844, 'height': 280})
+  zoom.goto(url)
+  for selector in ('#hero-title', '.hero-actions .button'):
+   box = zoom.locator(selector).bounding_box()
+   assert box['y'] + box['height'] <= 280
+  zoom.set_viewport_size({'width': 844, 'height': 390})
+  compact_toggle = zoom.locator('.menu-toggle')
+  compact_toggle.click()
+  nav_link = zoom.get_by_role('link', name='イベント', exact=True)
+  nav_link.focus()
+  zoom.set_viewport_size({'width': 901, 'height': 390})
+  zoom.wait_for_function('document.activeElement.getAttribute("href") === "#events"')
+  zoom.set_viewport_size({'width': 900, 'height': 390})
+  zoom.wait_for_function('document.activeElement.matches(".menu-toggle")', timeout=3000)
+  zoom.set_viewport_size({'width': 901, 'height': 390})
+  zoom.wait_for_function('document.activeElement.matches("#navigation a")', timeout=3000)
+  zoom.set_viewport_size({'width': 844, 'height': 390})
+  compact_toggle.click()
+  social_link = zoom.locator('#navigation [data-link="instagram"]')
+  social_link.evaluate('(link) => link.addEventListener("click", event => event.preventDefault(), { once: true })')
+  social_link.press('Enter')
+  assert compact_toggle.get_attribute('aria-expanded') == 'false'
+  assert compact_toggle.evaluate('(button) => button === document.activeElement')
+  zoom.close()
+  high_contrast = browser.new_page(viewport={'width': 390, 'height': 844}, forced_colors='active')
+  high_contrast.route('**/api/public/events', lambda r: r.fulfill(status=503, json={}))
+  high_contrast.goto(url)
+  assert high_contrast.locator('.menu-toggle span').first.evaluate("""line => {
+   const style = getComputedStyle(line);
+   return style.borderTopWidth === '1px' &&
+     style.borderTopColor !== getComputedStyle(line.closest('.site-header')).backgroundColor;
+  }"""), 'The menu icon must remain visible in forced colors'
+  high_contrast.close()
   assert not errors, errors
   # Check the real timed transition separately from reduced-motion layout checks.
   for width in (1440, 390):
@@ -145,34 +232,25 @@ try:
    opening.on('pageerror', lambda e: errors.append(str(e)))
    opening.route('https://unity-analytics.vercel.app/api/public/events', lambda r: r.fulfill(status=503, json={'error': 'unavailable'}, headers={'Access-Control-Allow-Origin': '*'}))
    opening.goto(url, wait_until='domcontentloaded')
-   opening.wait_for_function('document.querySelector(".intro-screen")?.classList.contains("is-ready")')
-   assert opening.locator('main').evaluate('(e)=>e.inert')
-   screen_box = opening.locator('.intro-screen').bounding_box()
-   assert screen_box['width'] == width and screen_box['height'] == 950, screen_box
-   opening.wait_for_timeout(1500 if width <= 900 else 900)
-   assert float(opening.locator('.intro-mark').evaluate('(e)=>getComputedStyle(e).opacity')) > .99
-   opening.screenshot(path=str(artifacts / f'opening-{width}.png'))
-   opening.wait_for_function('window.__introStates.some(s=>s.includes("intro-revealing"))')
-   opening.wait_for_timeout(300)
-   opening.screenshot(path=str(artifacts / f'opening-transition-{width}.png'))
-   opening.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=7500)
-   assert opening.locator('.intro-screen').count() == 0
+   opening.wait_for_function('window.__introStates.some(s=>s.includes("intro-pending"))')
+   assert opening.locator('#hero-title').is_visible()
    assert not opening.locator('main').evaluate('(e)=>e.inert')
-   assert opening.locator('main').evaluate('(e)=>getComputedStyle(e).opacity') == '1'
-   assert opening.evaluate('document.documentElement.scrollWidth<=innerWidth')
    opening.locator('.hero-actions a[href="#events"]').click()
-   assert opening.locator('.intro-screen').count() == 0, 'Anchor navigation must not replay'
+   assert opening.evaluate('location.hash') == '#events'
+   opening.wait_for_function('!document.documentElement.classList.contains("intro-pending")')
+   assert opening.locator('.intro-screen').count() == 0
+   assert opening.evaluate('document.documentElement.scrollWidth<=innerWidth')
    video = opening.video
    opening_context.close()
    video.save_as(str(artifacts / f'opening-{width}.webm'))
    assert page.evaluate('window.__cls') < 0.1, 'Opening must not cause visible layout shifts'
-   print(f'PASS {width}px: fullscreen trademark, fade into site, interaction restored, no repeat; video saved', flush=True)
+   print(f'PASS {width}px: header trademark, immediate interaction, no anchor replay; video saved', flush=True)
   normal = browser.new_context(reduced_motion='no-preference')
   guard = normal.new_page()
   guard.route('https://unity-analytics.vercel.app/api/public/events', lambda r: r.fulfill(status=503, json={}))
-  guard.goto(url + '#organizer', wait_until='networkidle')
+  guard.goto(url + '#organizer', wait_until='domcontentloaded')
   guard.wait_for_function('document.querySelector(".intro-screen")?.classList.contains("is-ready")')
-  assert guard.locator('.intro-screen').count() == 1, 'Direct section links also show the opening'
+  assert guard.locator('#organizer').is_visible(), 'Direct section links remain visible during opening'
   guard.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=7500)
   guard.goto(url, wait_until='domcontentloaded')
   guard.keyboard.press('Escape')
@@ -193,12 +271,37 @@ try:
   guard.wait_for_function('!document.documentElement.classList.contains("intro-pending")', timeout=7500)
   assert guard.locator('main').evaluate('(e)=>getComputedStyle(e).opacity') == '1'
   normal.close()
-  nojs = browser.new_context(java_script_enabled=False)
+  nojs = browser.new_context(java_script_enabled=False, viewport={'width': 390, 'height': 844})
   plain = nojs.new_page()
   plain.goto(url, wait_until='load')
   assert plain.locator('.intro-screen').is_hidden()
   assert plain.locator('#hero-title').is_visible()
+  assert plain.locator('#navigation').is_visible()
+  assert plain.locator('.menu-toggle').is_hidden()
+  assert plain.locator('#event-feed-status').is_hidden()
+  calendar_line = plain.locator('#monthly-events noscript [data-link="line"]')
+  assert calendar_line.is_visible()
+  assert calendar_line.get_attribute('href') == 'https://lin.ee/vRZi9Rf'
+  assert plain.locator('#first-time [data-link="registration"]').get_attribute('href') == 'https://nyokki519.github.io/Unity_S/'
+  assert plain.locator('a[data-link]:not([href])').count() == 0
+  assert plain.locator('.social-links [data-link="line"]').is_visible()
+  plain.get_by_text('参加費用はいくらですか？', exact=True).click()
+  pricing_line = plain.locator('#faq details[open] [data-link="line"]')
+  assert pricing_line.is_visible()
+  assert pricing_line.get_attribute('href') == 'https://lin.ee/vRZi9Rf'
+  assert plain.evaluate('document.documentElement.scrollWidth <= innerWidth')
   nojs.close()
+  legacy = browser.new_context(reduced_motion="reduce")
+  legacy.add_init_script("HTMLDialogElement.prototype.showModal = undefined")
+  legacy_page = legacy.new_page()
+  legacy_page.route('**/api/public/events', lambda r: r.fulfill(status=503, json={}))
+  legacy_page.goto(url)
+  gallery_link = legacy_page.locator('a.gallery-open').first
+  assert gallery_link.get_attribute('href').endswith('gallery-3-1400.webp')
+  gallery_link.click()
+  legacy_page.wait_for_url('**/gallery-3-1400.webp')
+  assert legacy_page.locator('img').evaluate('(image) => image.naturalWidth === 1400')
+  legacy.close()
   assert not errors, errors
   print('PASS intro: deep links replay, Escape, keyboard focus, reduced motion, no external intro fetch and JavaScript disabled', flush=True)
   # Deleting / adding member data changes profiles without editing HTML.
@@ -208,15 +311,33 @@ try:
   assert '追加メンバー' in page.locator('.host-name').last.inner_text()
   print('PASS data-only member addition and no JavaScript errors', flush=True)
   # Single-file download contains all runtime files and its photos.
-  html = (artifacts / 'Unity.html').read_text()
-  page.set_content(html, wait_until='networkidle')
-  page.wait_for_function('document.querySelector(".hero-photo img").naturalWidth>0')
-  assert page.locator('.host').count() == 4
-  assert page.locator('script[src]').count() == 0
-  assert page.locator('link[rel="stylesheet"]').count() == 0
-  assert page.evaluate('getComputedStyle(document.body).backgroundColor') == 'rgb(245, 243, 237)'
+  preview = artifacts / 'Unity.html'
+  html = preview.read_text()
+  preview_url = url + 'standalone/Unity.html'
+  preview_page = browser.new_page(reduced_motion='reduce')
+  unexpected_assets = []
+
+  def preview_response(route):
+   if route.request.url == preview_url:
+    route.fulfill(path=preview, content_type='text/html; charset=utf-8')
+   elif route.request.url == 'https://unity-analytics.vercel.app/api/public/events':
+    route.fulfill(status=503, json={}, headers={'Access-Control-Allow-Origin': '*'})
+   else:
+    unexpected_assets.append(route.request.url)
+    route.abort()
+
+  preview_page.route('**/*', preview_response)
+  preview_page.goto(preview_url, wait_until='load')
+  preview_page.wait_for_function('document.querySelector(".hero-photo img").naturalWidth>0')
+  assert preview_page.locator('.host').count() == 4
+  assert preview_page.locator('script[src]').count() == 0
+  assert preview_page.locator('link[rel="stylesheet"]').count() == 0
+  assert preview_page.evaluate('getComputedStyle(document.body).backgroundColor') == 'rgb(248, 245, 237)'
   assert 'data:font/woff2;base64,' in html
-  assert page.locator('.brand-logo').first.get_attribute('src').startswith('data:image/webp;base64,')
+  assert preview_page.locator('.brand-logo').first.get_attribute('src').startswith('data:image/webp;base64,')
+  assert preview_page.get_by_role('link', name='カフェ会の参加ガイド').get_attribute('href') == 'https://nyokki519.github.io/unityHP/cafe-community/'
+  assert not unexpected_assets, unexpected_assets
+  preview_page.close()
   print('PASS downloadable HTML with embedded photos, CSS, profiles and LINE', flush=True)
   browser.close()
 finally:

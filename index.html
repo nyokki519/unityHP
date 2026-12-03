@@ -46,125 +46,87 @@
     />
     <!-- UNITY_OPENING_START -->
 <style id="unity-opening-style">
-/* Opening trademark: fade in, a brief pause, then reveal the photographic cover. */
+/* The embedded opening mark occupies only the header's logo area. */
 .intro-screen {
   display: none;
   position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  z-index: 1000;
-  background: #fefaf1;
+  inset: 0 auto auto var(--page-edge, max(clamp(24px, 5.55vw, 80px), (100% - 1280px) / 2));
+  z-index: 31;
   align-items: center;
-  justify-content: center;
-  opacity: 1;
-  transition: opacity var(--intro-exit, 900ms) cubic-bezier(0.2, 0.65, 0.25, 1);
+  width: 58px;
+  height: var(--header-height, 76px);
+  background: var(--paper, #f8f5ed);
+  pointer-events: none;
+  transition: opacity 220ms ease;
 }
 .intro-pending .intro-screen {
   display: flex;
 }
 .intro-identity {
-  text-align: center;
-  padding: 24px;
+  width: 100%;
 }
 .intro-mark {
   display: block;
-  margin: 0 auto;
-  width: clamp(165px, 21vw, 240px);
   height: auto;
-  object-fit: contain;
-  opacity: 0;
-  transform: translateY(9px) scale(0.965);
-  transition:
-    opacity var(--intro-enter, 850ms) ease,
-    transform var(--intro-enter, 1200ms) cubic-bezier(0.16, 0.75, 0.3, 1);
+  width: 100%;
+  opacity: 0.65;
+  transform: translateY(2px);
+  transition: opacity 160ms ease, transform 160ms ease;
 }
 .intro-caption {
-  margin: 28px 0 0;
-  color: #5e4935;
-  font:
-    9px/1.5 Arial,
-    sans-serif;
-  letter-spacing: 0.21em;
-  opacity: 0;
-  transition: opacity 650ms ease 250ms;
+  display: none;
 }
 .intro-screen.is-ready .intro-mark {
   opacity: 1;
   transform: none;
 }
-.intro-screen.is-ready .intro-caption {
-  opacity: 1;
-}
 .intro-screen.is-leaving {
   opacity: 0;
-  pointer-events: none;
 }
-/* Fade only the viewport-sized cover; keep the long page out of a GPU layer. */
-.intro-pending .site-header,
-.intro-pending main,
-.intro-pending .site-footer {
-  visibility: hidden;
-}
-.intro-revealing .site-header,
-.intro-revealing main,
-.intro-revealing .site-footer {
-  visibility: visible;
-}
-@media (max-width: 900px), (pointer: coarse) {
-  :root {
-    --intro-enter: 1400ms;
-    --intro-exit: 1800ms;
+@media (max-width: 900px) {
+  .intro-screen {
+    width: 49px;
   }
-  .intro-mark {
-    width: clamp(180px, 46vw, 250px);
-  }
-  .intro-caption {
-    transition-duration: 1000ms;
+}
+@media (max-width: 600px) {
+  .intro-screen {
+    left: 24px;
+    height: 64px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .intro-mark {
-    transform: none !important;
-    transition: opacity var(--intro-enter, 850ms) ease !important;
-  }
-  .intro-screen {
-    transition: opacity var(--intro-exit, 900ms) ease !important;
-  }
-  .intro-caption {
-    transition: opacity 800ms ease !important;
+  .intro-pending .intro-screen {
+    display: none;
   }
 }
 
 </style>
 <script id="unity-opening-runtime">
 "use strict";
-/* Inlined before network dependencies. Every document entry gets an opening. */
+/* The embedded trademark briefly animates in the header without blocking the page. */
 (function () {
   var root = document.documentElement;
   var current = null;
   var template = null;
   var wasHidden = document.hidden;
-  var mobile =
-    window.innerWidth <= 900 ||
-    (window.matchMedia &&
-      window.matchMedia("(max-width: 900px), (pointer: coarse)").matches);
-  var hold = mobile ? 3000 : 1250;
-  var fade = mobile ? 1800 : 950;
+  var hold = 180;
+  var fade = 220;
   root.classList.add("intro-pending");
 
   function start(screen) {
     if (current) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.classList.remove("intro-pending");
+      screen.remove();
+      return;
+    }
     if (!template) template = screen.cloneNode(true);
-    var regions = [];
     var timers = [];
     var finished = false;
     var launched = false;
     var revealing = false;
     var visibleAt = 0;
     var mark = screen.querySelector("img");
-    var observer;
     var state = { finish: finish, resume: launch, pause: pause };
     current = state;
     root.classList.add("intro-pending");
@@ -178,36 +140,14 @@
       timers.forEach(clearTimeout);
       timers = [];
     }
-    function lockRegions() {
-      if (finished) return;
-      document
-        .querySelectorAll(".site-header, main, .site-footer")
-        .forEach(function (node) {
-          if (regions.indexOf(node) < 0 && !node.inert) {
-            node.inert = true;
-            node.setAttribute("data-intro-inert", "");
-            regions.push(node);
-          }
-        });
-    }
     function finish() {
       if (finished) return;
       finished = true;
       clearTimers();
-      if (observer) observer.disconnect();
       root.classList.remove("intro-pending", "intro-revealing");
       screen.remove();
-      regions.forEach(function (node) {
-        node.inert = false;
-        node.removeAttribute("data-intro-inert");
-      });
       document.removeEventListener("keydown", skipOnKey);
-      document.removeEventListener("wheel", preventScroll);
-      document.removeEventListener("touchmove", preventScroll);
       current = null;
-    }
-    function preventScroll(event) {
-      event.preventDefault();
     }
     function skipOnKey(event) {
       if (
@@ -227,43 +167,19 @@
     }
     function siteReady() {
       var css = document.getElementById("site-styles");
-      var hero = document.querySelector(".hero-photo img");
-      // Older in-app browsers may not apply a preload link's load handler.
-      if (css && css.rel !== "stylesheet") css.rel = "stylesheet";
-      return (
-        document.readyState !== "loading" &&
-        (!css || (css.rel === "stylesheet" && css.sheet)) &&
-        hero &&
-        hero.complete &&
-        hero.naturalWidth > 0
-      );
+      return !css || Boolean(css.sheet);
     }
     function leave() {
       if (finished || document.hidden || revealing) return;
-      // Decode the first photograph underneath the logo before the crossfade.
-      if (!siteReady() && Date.now() - visibleAt < 10000) {
-        later(leave, 100);
+      // Keep the letterhead until its normal stylesheet is available.
+      if (!siteReady() && Date.now() - visibleAt < 1500) {
+        later(leave, 80);
         return;
       }
       revealing = true;
-      var hero = document.querySelector(".hero-photo img");
-      var begin = function () {
-        if (finished || document.hidden) return;
-        root.classList.add("intro-revealing");
-        screen.classList.add("is-leaving");
-        later(finish, fade + 80);
-      };
-      var begun = false;
-      var once = function () {
-        if (!begun) {
-          begun = true;
-          begin();
-        }
-      };
-      if (hero && typeof hero.decode === "function") {
-        hero.decode().then(once, once);
-        later(once, 300);
-      } else once();
+      root.classList.add("intro-revealing");
+      screen.classList.add("is-leaving");
+      later(finish, fade + 80);
     }
     function launch() {
       if (finished || launched || document.hidden) return;
@@ -283,7 +199,7 @@
           }
           screen.classList.add("is-ready");
           later(leave, hold);
-          later(finish, 14000);
+          later(finish, 2200);
         });
       });
     }
@@ -295,15 +211,7 @@
       root.classList.remove("intro-revealing");
       screen.classList.remove("is-ready", "is-leaving");
     }
-    lockRegions();
-    observer = new MutationObserver(lockRegions);
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-    });
     document.addEventListener("keydown", skipOnKey);
-    document.addEventListener("wheel", preventScroll, { passive: false });
-    document.addEventListener("touchmove", preventScroll, { passive: false });
     // The trademark is embedded in the document: no image or JS fetch can skip it.
     mark.addEventListener("load", launch, { once: true });
     mark.addEventListener("error", launch, { once: true });
@@ -346,11 +254,28 @@
 
 </script>
 <!-- UNITY_OPENING_END -->
-    <link id="site-styles" rel="preload" as="style" href="style.css?v=reading-hero-text-1" onload="this.onload=null;this.rel='stylesheet'" />
-    <noscript><link rel="stylesheet" href="style.css?v=reading-hero-text-1" /></noscript>
-    <script src="content.js?v=reading-hero-1" defer></script>
+    <link id="site-styles" rel="stylesheet" href="style.css?v=design-upgrade-stable-masthead" />
+    <noscript>
+      <style>
+        #event-feed-status { display: none; }
+        @media (max-width: 900px) {
+          html { scroll-padding-top: 16px; }
+          .site-header { position: static; height: auto; gap: 12px; flex-wrap: wrap; }
+          .site-header .menu-toggle { display: none; }
+          .site-header #navigation {
+            display: flex; flex-wrap: wrap; position: static; width: 100%;
+            padding: 0; border: 0; gap: 0 16px; font-size: 12px;
+          }
+          .site-header #navigation > a:not(.button) { min-height: 44px; padding: 4px 0; }
+          .site-header #navigation .nav-cta { display: none; }
+          .hero { padding-top: 24px; }
+        }
+        @media (max-width: 600px) { .hero { padding-top: 32px; } }
+      </style>
+    </noscript>
+    <script src="content.js?v=design-upgrade-responsive-photos" defer></script>
     <script src="event-feed.js" defer></script>
-    <script src="script.js?v=reading-hero-1" defer></script>
+    <script src="script.js?v=design-upgrade-calendar-and-photos" defer></script>
   <!-- SEO_GRAPH --><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://nyokki519.github.io/unityHP/#organization","name":"Unity","alternateName":"カフェコミュニティUnity","url":"https://nyokki519.github.io/unityHP/","description":"東京・品川を中心に活動する20代中心のカフェコミュニティ。","logo":"https://nyokki519.github.io/unityHP/assets/images/unity-logo-396.webp","sameAs":["https://www.instagram.com/unity_up9/","https://tunagate.com/circle/93279"]},{"@type":"WebSite","@id":"https://nyokki519.github.io/unityHP/#website","url":"https://nyokki519.github.io/unityHP/","name":"カフェコミュニティUnity","inLanguage":"ja","publisher":{"@id":"https://nyokki519.github.io/unityHP/#organization"}},{"@type":"WebPage","@id":"https://nyokki519.github.io/unityHP/#webpage","url":"https://nyokki519.github.io/unityHP/","name":"東京・品川の20代カフェコミュニティ Unity","inLanguage":"ja","isPartOf":{"@id":"https://nyokki519.github.io/unityHP/#website"},"about":{"@id":"https://nyokki519.github.io/unityHP/#organization"}}]}</script><!-- END_SEO_GRAPH -->
 </head>
   <body>
@@ -370,7 +295,7 @@
     </div>
     <a class="skip-link" href="#main">本文へ移動</a>
     <header class="site-header">
-      <a class="wordmark" href="#hero" aria-label="Unity トップへ"
+      <a class="wordmark" href="#hero" aria-label="Unity CAFE &amp; COMMUNITY トップへ"
         ><img
           class="brand-logo"
           src="assets/images/unity-logo-396.webp"
@@ -394,7 +319,7 @@
         <a href="#concept">Unityについて</a><a href="#events">イベント</a
         ><a href="#gallery">日々の風景</a><a href="#organizer">運営について</a
         ><a href="#first-time">初めての方へ</a
-        ><a href="https://www.instagram.com/unity_up9/" data-link="instagram" target="_blank" rel="noopener noreferrer"
+        ><a href="https://www.instagram.com/unity_up9/"  data-link="instagram" target="_blank" rel="noopener noreferrer"
           >Instagram <span aria-hidden="true">↗</span></a
         >
         <a class="button nav-cta" href="#events"
@@ -402,21 +327,15 @@
         >
       </nav>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="hero" id="hero" aria-labelledby="hero-title">
         <div class="hero-visual">
           <div class="hero-photo photo-frame" data-featured="hero"><!-- STATIC:featured-hero:START --><img src="gallery-4.jpg"  width="1050" height="1400" alt="カフェのテーブルを囲み、本を読むUnityの参加者たち" loading="eager" decoding="async" fetchpriority="high"><!-- STATIC:featured-hero:END --></div>
         </div>
-        <div class="hero-masthead" aria-hidden="true">Unity</div>
-        <img
-          class="hero-brand"
-          src="assets/images/unity-logo-396.webp"
-          width="396"
-          height="403"
-          alt="コーヒーカップとハートを描いたUnityのトレードマーク"
-          loading="lazy"
-        />
-        <p class="hero-kicker">TOKYO, JAPAN <span>CAFE & COMMUNITY</span></p>
+        <div class="hero-branding">
+          <div class="hero-masthead" aria-hidden="true">Unity</div>
+          <p class="hero-kicker">TOKYO, JAPAN <span>CAFE & COMMUNITY</span></p>
+        </div>
         <div class="hero-copy">
           <div>
             <p class="eyebrow">何気ない時間が、つながりに。</p>
@@ -437,7 +356,7 @@
             </div>
           </div>
         </div>
-        <a class="hero-scroll" href="#concept" aria-label="Unityについて読む"
+        <a class="hero-scroll" href="#concept" aria-label="SCROLL Unityについて読む"
           >SCROLL <span aria-hidden="true">↓</span></a
         >
       </section>
@@ -467,7 +386,7 @@
           </div>
         </div>
         <figure class="intro-visual">
-          <div class="intro-photo photo-frame" data-featured="introduction"><!-- STATIC:featured-introduction:START --><img src="assets/images/latte-workshop-768.webp" srcset="assets/images/latte-workshop-480.webp 480w, assets/images/latte-workshop-768.webp 768w" sizes="(max-width: 600px) 90vw, 55vw" width="768" height="1024" alt="同じテーブルを囲んでラテアートを体験する参加者たち" loading="lazy" decoding="async"><!-- STATIC:featured-introduction:END --></div>
+          <div class="intro-photo photo-frame" data-featured="introduction"><!-- STATIC:featured-introduction:START --><img src="assets/images/latte-workshop-768.webp" srcset="assets/images/latte-workshop-480.webp 480w, assets/images/latte-workshop-768.webp 768w" sizes="(max-width: 600px) calc(100vw - 48px), (max-width: 900px) 37vw, (min-width: 1440px) 472px, 33vw" width="768" height="1024" alt="同じテーブルを囲んでラテアートを体験する参加者たち" loading="lazy" decoding="async"><!-- STATIC:featured-introduction:END --></div>
           <figcaption>いつもの日常に、もうひとつの居場所を。</figcaption>
         </figure>
       </section>
@@ -483,11 +402,11 @@
             <p>その日だけで終わらない。<br />一緒に過ごす時間の、その先へ。</p>
           </div>
           <div class="experience-image-main">
-            <div class="experience-photo photo-frame" data-photo="venue"><!-- STATIC:photo-venue:START --><img src="assets/images/event-osaki-720.webp" srcset="assets/images/event-osaki-480.webp 480w, assets/images/event-osaki-720.webp 720w" sizes="(max-width: 600px) 90vw, 40vw" width="720" height="480" alt="大きな窓と木のテーブルがあるカフェの店内" loading="lazy" decoding="async"><!-- STATIC:photo-venue:END --></div>
+            <div class="experience-photo photo-frame" data-photo="venue"><!-- STATIC:photo-venue:START --><picture><source type="image/avif" srcset="assets/images/event-osaki-480.avif 480w, assets/images/event-osaki-720.avif 720w" sizes="(max-width: 600px) min(90vw, calc(100vw - 48px)), min(733px, calc(51.9vw - 13px))"><img src="assets/images/event-osaki-720.webp" srcset="assets/images/event-osaki-480.webp 480w, assets/images/event-osaki-720.webp 720w" sizes="(max-width: 600px) min(90vw, calc(100vw - 48px)), min(733px, calc(51.9vw - 13px))" width="720" height="480" alt="大きな窓と木のテーブルがあるカフェの店内" loading="lazy" decoding="async"></picture><!-- STATIC:photo-venue:END --></div>
             <p>心地よい場所で、同じ時間を。</p>
           </div>
           <div class="experience-image-small">
-            <div class="experience-photo photo-frame" data-photo="coffee"><!-- STATIC:photo-coffee:START --><img src="assets/images/latte-art-768.webp" srcset="assets/images/latte-art-480.webp 480w, assets/images/latte-art-768.webp 768w" sizes="(max-width: 600px) 90vw, 40vw" width="768" height="1024" alt="木のテーブルに置かれた猫のラテアート" loading="lazy" decoding="async"><!-- STATIC:photo-coffee:END --></div>
+            <div class="experience-photo photo-frame" data-photo="coffee"><!-- STATIC:photo-coffee:START --><img src="assets/images/latte-art-768.webp" srcset="assets/images/latte-art-480.webp 480w, assets/images/latte-art-768.webp 768w" sizes="(max-width: 600px) calc(88vw - 42px), (max-width: 900px) calc(29.7vw - 15px), min(406px, calc(29.7vw - 21px))" width="768" height="1024" alt="木のテーブルに置かれた猫のラテアート" loading="lazy" decoding="async"><!-- STATIC:photo-coffee:END --></div>
             <p>一杯をきっかけに、会話が広がる。</p>
           </div>
           <div class="experience-chapters">
@@ -525,31 +444,38 @@
             <p class="eyebrow">03 / UPCOMING & EXPERIENCES</p>
             <h2 id="events-title">次に会える、時間。</h2>
           </div>
-          <a
-            class="text-link"
-            data-link="registration"
-            target="_blank"
-            rel="noopener noreferrer"
-            >参加申込フォームへ <span aria-hidden="true">↗</span></a
-          >
+          <div class="event-heading-actions">
+            <a class="button" href="#monthly-events"
+              >今月の予定を見る <span aria-hidden="true">↓</span></a
+            >
+            <a href="https://nyokki519.github.io/Unity_S/"  class="text-link" data-link="registration" target="_blank" rel="noopener noreferrer"
+              >参加申込フォームへ <span aria-hidden="true">↗</span></a
+            >
+          </div>
         </div>
         <p class="section-lead">
           カフェ、読書、ラテアート、ボードゲーム。<br />気になる時間から、Unityを知ってみてください。
         </p>
-        <div class="event-grid" id="event-list"><!-- STATIC:event-list:START --><article class="event-card"><span class="event-index" aria-hidden="true">01</span><div class="event-category"><span>CAFE</span><span>開催案内</span></div><h3>カフェ会</h3><div class="event-meta"><span>日程はInstagram・公式LINEでご案内</span><span>品川エリア</span></div><p>お気に入りの一杯と、肩の力が抜ける時間。少人数でゆっくり話すカフェ交流会。</p><a class="text-link" href="#monthly-events">今月のイベント一覧<span aria-hidden="true">↗</span></a></article><article class="event-card"><span class="event-index" aria-hidden="true">02</span><div class="event-category"><span>COMMUNITY</span><span>開催案内</span></div><h3>出会いと成長のある交流会</h3><div class="event-meta"><span>日程はInstagram・公式LINEでご案内</span><span>東京・大崎エリア</span></div><p>新しい人、新しい場所。カフェをきっかけに、いつもの日常を少し広げてみる。</p><a class="text-link" href="#monthly-events">今月のイベント一覧<span aria-hidden="true">↗</span></a></article><article class="event-card"><span class="event-index" aria-hidden="true">03</span><div class="event-category"><span>SPORT</span><span>開催案内</span></div><h3>一緒に遊ぶと、ぐっと近づく。</h3><div class="event-meta"><span>日程はInstagram・公式LINEでご案内</span><span>東京都内</span></div><p>ダーツやスポーツを通して、自然に生まれる会話。開催内容はInstagramや公式LINEでご確認ください。</p><a class="text-link" href="#monthly-events">今月のイベント一覧<span aria-hidden="true">↗</span></a></article><!-- STATIC:event-list:END --></div>
-        <div class="event-types" aria-label="Unityの活動">
+        <div class="event-grid" id="event-list"><!-- STATIC:event-list:START --><article class="event-card"><div class="event-photo photo-frame"><img src="assets/images/event-cafe-kai-500.webp" srcset="assets/images/event-cafe-kai-480.webp 480w, assets/images/event-cafe-kai-500.webp 500w" sizes="(max-width: 600px) 88vw, 29vw" width="500" height="333" alt="カフェのテーブルに置いたラテ" loading="lazy" decoding="async"></div><div class="event-category"><span>CAFE</span><span>開催案内</span></div><h3>カフェ会</h3><div class="event-meta"><span>日程はInstagram・公式LINEでご案内</span><span>品川エリア</span></div><p>お気に入りの一杯と、肩の力が抜ける時間。少人数でゆっくり話すカフェ交流会。</p><a class="text-link" href="#monthly-events">今月のイベント一覧<span aria-hidden="true">↗</span></a></article><article class="event-card"><div class="event-photo photo-frame"><img src="assets/images/gallery-5-1400.webp" srcset="assets/images/gallery-5-480.webp 480w, assets/images/gallery-5-960.webp 960w, assets/images/gallery-5-1400.webp 1400w" sizes="(max-width: 600px) 88vw, 29vw" width="1400" height="1050" alt="テーブルを囲んで交流する参加者たち" loading="lazy" decoding="async"></div><div class="event-category"><span>COMMUNITY</span><span>開催案内</span></div><h3>出会いと成長のある交流会</h3><div class="event-meta"><span>日程はInstagram・公式LINEでご案内</span><span>東京・大崎エリア</span></div><p>新しい人、新しい場所。カフェをきっかけに、いつもの日常を少し広げてみる。</p><a class="text-link" href="#monthly-events">今月のイベント一覧<span aria-hidden="true">↗</span></a></article><article class="event-card event-card-text"><div class="event-category"><span>SPORT</span><span>開催案内</span></div><h3>一緒に遊ぶと、ぐっと近づく。</h3><div class="event-meta"><span>日程はInstagram・公式LINEでご案内</span><span>東京都内</span></div><p>ダーツやスポーツを通して、自然に生まれる会話。開催内容はInstagramや公式LINEでご確認ください。</p><a class="text-link" href="#monthly-events">今月のイベント一覧<span aria-hidden="true">↗</span></a></article><!-- STATIC:event-list:END --></div>
+        <div class="event-types" role="group" aria-label="Unityの活動">
           CAFE <span>/</span> BOOK <span>/</span> BEAUTY <span>/</span> LATTE
           ART <span>/</span> BOARD GAME <span>/</span> SPORT
           <span>/</span> COMMUNITY
         </div>
       </section>
 
-      <section class="monthly-events section container" id="monthly-events" aria-labelledby="monthly-events-title">
+      <section class="monthly-events section container" id="monthly-events" tabindex="-1" aria-labelledby="monthly-events-title">
         <div class="section-heading"><div><p class="eyebrow">THIS MONTH / UNITY CALENDAR</p><h2 id="monthly-events-title">今月のイベント一覧</h2></div><p class="monthly-label" id="monthly-label"></p></div>
         <p class="section-lead">一杯のコーヒーから、新しい時間へ。<br />気になるイベントの詳細を見て、遊びに来てください。</p>
+        <p class="event-note" id="event-feed-status" tabindex="-1" role="status" aria-live="polite">
+          開催予定は<a href="https://lin.ee/vRZi9Rf"  class="guide-calendar-link" data-link="line" target="_blank" rel="noopener noreferrer">公式LINE</a>でも確認できます。
+        </p>
+        <div class="event-feed-actions" id="event-feed-actions" hidden>
+          <button class="button" type="button" id="event-feed-retry">再読み込み</button>
+          <a href="https://lin.ee/vRZi9Rf"  class="text-link" data-link="line" target="_blank" rel="noopener noreferrer">公式LINEで確認 <span aria-hidden="true">↗</span></a>
+        </div>
         <div class="monthly-list" id="monthly-event-list"></div>
-        <p class="event-note" id="event-feed-status" role="status" aria-live="polite">開催予定を読み込んでいます。</p>
-        <noscript><p class="event-note">開催予定は<a href="https://tunagate.com/circle/93279" target="_blank" rel="noopener noreferrer">つなげーとのUnityページ</a>でもご確認いただけます。</p></noscript>
+        <noscript><p class="event-note">開催予定は<a href="https://lin.ee/vRZi9Rf" class="guide-calendar-link" data-link="line" target="_blank" rel="noopener noreferrer">公式LINE</a>や<a href="https://tunagate.com/circle/93279" class="guide-calendar-link" target="_blank" rel="noopener noreferrer">つなげーとのUnityページ</a>でもご確認いただけます。</p></noscript>
       </section>
       <section
         class="scenes section"
@@ -566,10 +492,10 @@
               笑ったり、話したり、夢中になったり。<br />Unityの日常を、少しだけ。
             </p>
           </div>
-          <div id="gallery-list" class="gallery-grid"><!-- STATIC:gallery-list:START --><figure class="gallery-item landscape"><a class="gallery-open" href="assets/images/gallery-2-1400.webp" aria-label="写真を拡大：初めましても、一緒に楽しむうちに。"><div class="gallery-photo photo-frame"><img src="assets/images/gallery-2-1400.webp" srcset="assets/images/gallery-2-480.webp 480w, assets/images/gallery-2-960.webp 960w, assets/images/gallery-2-1400.webp 1400w" sizes="(max-width: 600px) 90vw, 40vw" width="1400" height="1050" alt="ダーツを楽しむUnityの参加者たち" loading="lazy" decoding="async"></div></a><figcaption><div>初めましても、一緒に楽しむうちに。</div><span>01</span></figcaption></figure><figure class="gallery-item landscape"><a class="gallery-open" href="assets/images/gallery-3-1400.webp" aria-label="写真を拡大：遊びの合間に、話が弾む。"><div class="gallery-photo photo-frame"><img src="assets/images/gallery-3-1400.webp" srcset="assets/images/gallery-3-480.webp 480w, assets/images/gallery-3-960.webp 960w, assets/images/gallery-3-1400.webp 1400w" sizes="(max-width: 600px) 90vw, 40vw" width="1400" height="1050" alt="ゲームの合間に、飲み物を囲んで話す参加者たち" loading="lazy" decoding="async"></div></a><figcaption><div>遊びの合間に、話が弾む。</div><span>02</span></figcaption></figure><figure class="gallery-item landscape"><a class="gallery-open" href="assets/images/futsal-1024.webp" aria-label="写真を拡大：ボールを追いかけて、距離が縮まる。"><div class="gallery-photo photo-frame"><img src="assets/images/futsal-1024.webp" srcset="assets/images/futsal-480.webp 480w, assets/images/futsal-960.webp 960w, assets/images/futsal-1024.webp 1024w" sizes="(max-width: 600px) 90vw, 40vw" width="1024" height="768" alt="体育館でフットサルを楽しむUnityの参加者たち" loading="lazy" decoding="async"></div></a><figcaption><div>ボールを追いかけて、距離が縮まる。</div><span>03</span></figcaption></figure><!-- STATIC:gallery-list:END --></div>
+          <div id="gallery-list" class="gallery-grid"><!-- STATIC:gallery-list:START --><figure class="gallery-item landscape"><a class="gallery-open" href="assets/images/gallery-3-1400.webp" aria-label="写真を拡大：遊びの合間に、話が弾む。"><div class="gallery-photo photo-frame"><img src="assets/images/gallery-3-1400.webp" srcset="assets/images/gallery-3-480.webp 480w, assets/images/gallery-3-960.webp 960w, assets/images/gallery-3-1400.webp 1400w" sizes="(max-width: 600px) calc(100vw - 48px), (min-width: 1440px) 1280px, 89vw" width="1400" height="1050" alt="ゲームの合間に、飲み物を囲んで話す参加者たち" loading="lazy" decoding="async"></div></a><figcaption><div>遊びの合間に、話が弾む。</div><span>01</span></figcaption></figure><figure class="gallery-item landscape"><a class="gallery-open" href="assets/images/gallery-2-1400.webp" aria-label="写真を拡大：初めましても、一緒に楽しむうちに。"><div class="gallery-photo photo-frame"><img src="assets/images/gallery-2-1400.webp" srcset="assets/images/gallery-2-480.webp 480w, assets/images/gallery-2-960.webp 960w, assets/images/gallery-2-1400.webp 1400w" sizes="(max-width: 600px) calc(100vw - 48px), min(600px, 45vw)" width="1400" height="1050" alt="ダーツを楽しむUnityの参加者たち" loading="lazy" decoding="async"></div></a><figcaption><div>初めましても、一緒に楽しむうちに。</div><span>02</span></figcaption></figure><figure class="gallery-item landscape"><a class="gallery-open" href="assets/images/futsal-1024.webp" aria-label="写真を拡大：ボールを追いかけて、距離が縮まる。"><div class="gallery-photo photo-frame"><img src="assets/images/futsal-1024.webp" srcset="assets/images/futsal-480.webp 480w, assets/images/futsal-960.webp 960w, assets/images/futsal-1024.webp 1024w" sizes="(max-width: 600px) calc(100vw - 48px), min(600px, 45vw)" width="1024" height="768" alt="体育館でフットサルを楽しむUnityの参加者たち" loading="lazy" decoding="async"></div></a><figcaption><div>ボールを追いかけて、距離が縮まる。</div><span>03</span></figcaption></figure><!-- STATIC:gallery-list:END --></div>
           <div class="scenes-footer">
             <span>Small moments, lasting connections.</span
-            ><a
+            ><a href="https://www.instagram.com/unity_up9/"
               class="text-link"
               data-link="instagram"
               target="_blank"
@@ -644,7 +570,7 @@
                 class="desktop-break"
               />それぞれのペースで過ごせる場を整えています。
             </p>
-            <a
+            <a href="https://nyokki519.github.io/Unity_S/"
               class="button"
               data-link="registration"
               target="_blank"
@@ -659,7 +585,7 @@
                 <span>01</span>
                 <div>
                   <h3>気になるイベントを見つける</h3>
-                  <p>Instagramや公式LINEで、内容や日程を確認。</p>
+                  <p><a class="guide-calendar-link" href="#monthly-events">今月の予定</a>やInstagram、公式LINEで、内容や日程を確認。</p>
                 </div>
               </li>
               <li>
@@ -691,7 +617,7 @@
         <div class="container">
           <p class="eyebrow">07 / A PLACE TO COME BACK TO</p>
           <div class="community-stage">
-            <div class="community-visual photo-frame" data-featured="community"><!-- STATIC:featured-community:START --><img src="assets/images/community-gathering-1024.webp" srcset="assets/images/community-gathering-480.webp 480w, assets/images/community-gathering-960.webp 960w, assets/images/community-gathering-1024.webp 1024w" sizes="(max-width: 600px) 90vw, 55vw" width="1024" height="768" alt="会場に集まり、交流を楽しむUnityの参加者たち" loading="lazy" decoding="async"><!-- STATIC:featured-community:END --></div>
+            <div class="community-visual photo-frame" data-featured="community"><!-- STATIC:featured-community:START --><img src="assets/images/community-gathering-1024.webp" srcset="assets/images/community-gathering-480.webp 480w, assets/images/community-gathering-960.webp 960w, assets/images/community-gathering-1024.webp 1024w" sizes="(max-width: 600px) calc(100vw - 48px), min(1280px, 89vw)" width="1024" height="768" alt="会場に集まり、交流を楽しむUnityの参加者たち" loading="lazy" decoding="async"><!-- STATIC:featured-community:END --></div>
             <h2 id="community-title">また会おう。<br />が、増えていく。</h2>
           </div>
           <div class="community-story">
@@ -724,7 +650,7 @@
           </div>
           <article class="message-grid" aria-labelledby="representative-name">
             <figure class="representative-visual">
-              <div class="representative-photo photo-frame" id="representative-photo"><!-- STATIC:representative-photo:START --><img src="assets/images/organizer-yabu-700.webp"  width="700" height="700" alt="Unity代表のやぶ" loading="lazy" decoding="async"><!-- STATIC:representative-photo:END --></div>
+              <div class="representative-photo photo-frame" id="representative-photo"><!-- STATIC:representative-photo:START --><img src="assets/images/organizer-yabu-700.webp" srcset="assets/images/organizer-yabu-480.webp 480w, assets/images/organizer-yabu-700.webp 700w" sizes="(max-width: 600px) min(285px, calc(100vw - 48px)), min(440px, 40vw)" width="700" height="700" alt="Unity代表のやぶ" loading="lazy" decoding="async"><!-- STATIC:representative-photo:END --></div>
               <figcaption>
                 PEOPLE / 01 <span>いつもの自分で、会いましょう。</span>
               </figcaption>
@@ -757,7 +683,7 @@
             <h3>一緒に、場をつくる仲間。</h3>
             <span>THE UNITY TEAM</span>
           </div>
-          <div class="hosts-grid" id="host-list"><!-- STATIC:host-list:START --><article class="host"><div class="host-photo photo-frame"><img src="assets/images/organizer-sayaka-700.webp"  width="700" height="700" alt="運営メンバーのさやか" loading="lazy" decoding="async"></div><p class="host-role">主催<span>02</span></p><h4 class="host-name">さやか</h4><p class="host-message">Unityのみんなと一緒に、全員が楽しめる場をつくります。みんなで楽しみましょう。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">カフェ巡り、ランニング</p></details></article><article class="host"><div class="host-photo photo-frame"><img src="assets/images/hobby-flowers-1200.webp" srcset="assets/images/hobby-flowers-480.webp 480w, assets/images/hobby-flowers-960.webp 960w, assets/images/hobby-flowers-1200.webp 1200w" sizes="(max-width: 900px) 42vw, 22vw" width="1200" height="1600" alt="緑の葉の間に咲く白い花" loading="lazy" decoding="async"></div><p class="host-role">主催<span>03</span></p><h4 class="host-name">にょっき</h4><p class="host-message">ノリを大事に。参加者一人ひとりが心地よく過ごせる場づくりを大切にします。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">生け花、フットサル、音楽</p></details></article><article class="host"><div class="host-photo photo-frame"><img src="assets/images/organizer-michika-700.webp"  width="700" height="700" alt="運営メンバーのみちか" loading="lazy" decoding="async"></div><p class="host-role">主催<span>04</span></p><h4 class="host-name">みちか</h4><p class="host-message">向上心のある人や主体性のある人が集まり、つながれる。そんなコミュニティを目指します。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">美容、読書、カフェ巡り</p></details></article><article class="host"><div class="host-photo photo-frame"><img src="assets/images/hobby-snow-1200.webp" srcset="assets/images/hobby-snow-480.webp 480w, assets/images/hobby-snow-960.webp 960w, assets/images/hobby-snow-1200.webp 1200w" sizes="(max-width: 900px) 42vw, 22vw" width="1200" height="1200" alt="雪山に囲まれた木造の小屋" loading="lazy" decoding="async"></div><p class="host-role">主催<span>05</span></p><h4 class="host-name">いけちゃん</h4><p class="host-message">「素敵な休日」と感じる。それを実際に体験できる場所づくりを目指します。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">ゴルフ、スノボ、ベーグル作り</p></details></article><!-- STATIC:host-list:END --></div>
+          <div class="hosts-grid" id="host-list"><!-- STATIC:host-list:START --><article class="host"><div class="host-photo photo-frame"><img src="assets/images/organizer-sayaka-700.webp" srcset="assets/images/organizer-sayaka-480.webp 480w, assets/images/organizer-sayaka-700.webp 700w" sizes="(max-width: 600px) min(180px, calc(50vw - 35px)), (max-width: 900px) calc(32vw - 18px), (max-width: 1100px) calc(20vw - 16px), min(241px, calc(18.2vw - 21px))" width="700" height="700" alt="運営メンバーのさやか" loading="lazy" decoding="async"></div><p class="host-role">主催<span>02</span></p><h4 class="host-name">さやか</h4><p class="host-message">Unityのみんなと一緒に、全員が楽しめる場をつくります。みんなで楽しみましょう。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">カフェ巡り、ランニング</p></details></article><article class="host"><div class="host-photo photo-frame"><img src="assets/images/hobby-flowers-1200.webp" srcset="assets/images/hobby-flowers-480.webp 480w, assets/images/hobby-flowers-960.webp 960w, assets/images/hobby-flowers-1200.webp 1200w" sizes="(max-width: 600px) min(180px, calc(50vw - 35px)), (max-width: 900px) calc(32vw - 18px), (max-width: 1100px) calc(20vw - 16px), min(241px, calc(18.2vw - 21px))" width="1200" height="1600" alt="緑の葉の間に咲く白い花" loading="lazy" decoding="async"></div><p class="host-role">主催<span>03</span></p><h4 class="host-name">にょっき</h4><p class="host-message">ノリを大事に。参加者一人ひとりが心地よく過ごせる場づくりを大切にします。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">生け花、フットサル、音楽</p></details></article><article class="host"><div class="host-photo photo-frame"><img src="assets/images/organizer-michika-700.webp" srcset="assets/images/organizer-michika-480.webp 480w, assets/images/organizer-michika-700.webp 700w" sizes="(max-width: 600px) min(180px, calc(50vw - 35px)), (max-width: 900px) calc(32vw - 18px), (max-width: 1100px) calc(20vw - 16px), min(241px, calc(18.2vw - 21px))" width="700" height="700" alt="運営メンバーのみちか" loading="lazy" decoding="async"></div><p class="host-role">主催<span>04</span></p><h4 class="host-name">みちか</h4><p class="host-message">向上心のある人や主体性のある人が集まり、つながれる。そんなコミュニティを目指します。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">美容、読書、カフェ巡り</p></details></article><article class="host"><div class="host-photo photo-frame"><img src="assets/images/hobby-snow-1200.webp" srcset="assets/images/hobby-snow-480.webp 480w, assets/images/hobby-snow-960.webp 960w, assets/images/hobby-snow-1200.webp 1200w" sizes="(max-width: 600px) min(180px, calc(50vw - 35px)), (max-width: 900px) calc(32vw - 18px), (max-width: 1100px) calc(20vw - 16px), min(241px, calc(18.2vw - 21px))" width="1200" height="1200" alt="雪山に囲まれた木造の小屋" loading="lazy" decoding="async"></div><p class="host-role">主催<span>05</span></p><h4 class="host-name">いけちゃん</h4><p class="host-message">「素敵な休日」と感じる。それを実際に体験できる場所づくりを目指します。</p><details class="host-details"><summary>好きなこと</summary><p class="host-hobby">ゴルフ、スノボ、ベーグル作り</p></details></article><!-- STATIC:host-list:END --></div>
           <div class="voices-heading">
             <p class="eyebrow">MEMBERS’ VOICES</p>
             <h3>ここで過ごした人の声。</h3>
@@ -809,7 +735,7 @@
           <details>
             <summary>参加費用はいくらですか？</summary>
             <p>
-              イベントによって異なります。Instagram（@unity_up9）の各回の案内、または公式LINEでご確認ください。
+              イベントによって異なります。<a href="https://www.instagram.com/unity_up9/" data-link="instagram" target="_blank" rel="noopener noreferrer">Instagram（@unity_up9）</a>の各回の案内、または<a href="https://lin.ee/vRZi9Rf" data-link="line" target="_blank" rel="noopener noreferrer">公式LINE</a>でご確認ください。
             </p>
           </details>
           <details>
@@ -827,7 +753,7 @@
           <details>
             <summary>キャンセルはできますか？</summary>
             <p>
-              各回の募集案内をご確認ください。やむを得ない事情がある場合は、公式Instagramのメッセージから運営へご相談ください。
+              各回の募集案内をご確認ください。やむを得ない事情がある場合は、<a href="https://www.instagram.com/unity_up9/" data-link="instagram" target="_blank" rel="noopener noreferrer">公式Instagram</a>のメッセージから運営へご相談ください。
             </p>
           </details>
         </div>
@@ -844,19 +770,18 @@
             日々の風景はInstagramで。<br />イベントの案内やご相談は、公式LINEからも。
           </p>
         </div>
-        <div class="social-links"><a href="https://tunagate.com/circle/93279" data-link="tunagate" target="_blank" rel="noopener noreferrer">つなげーと <span aria-hidden="true">↗</span></a>
-          <a
+        <div class="social-links"><a href="https://tunagate.com/circle/93279"  class="text-link" data-link="tunagate" target="_blank" rel="noopener noreferrer">つなげーと <span aria-hidden="true">↗</span></a>
+          <a href="https://www.instagram.com/unity_up9/"
             class="text-link"
             data-link="instagram"
             target="_blank"
             rel="noopener noreferrer"
             >@unity_up9 <span aria-hidden="true">↗</span></a
-          ><a
+          ><a href="https://lin.ee/vRZi9Rf"
             class="text-link line-link"
             data-link="line"
             target="_blank"
             rel="noopener noreferrer"
-            hidden
             >公式LINE <span aria-hidden="true">↗</span></a
           >
         </div>
@@ -886,7 +811,7 @@
       </section>
     </main>
     <footer class="site-footer container">
-      <a class="wordmark" href="#hero" aria-label="Unity トップへ"
+      <a class="wordmark" href="#hero" aria-label="Unity CAFE &amp; COMMUNITY トップへ"
         ><img
           class="brand-logo"
           src="assets/images/unity-logo-396.webp"
@@ -898,7 +823,7 @@
         ><span class="wordmark-note">CAFE & COMMUNITY</span></a
       >
       <p>一生ものの仲間と、成長する。</p>
-      <a href="https://www.instagram.com/unity_up9/" data-link="instagram" target="_blank" rel="noopener noreferrer"
+      <a href="https://www.instagram.com/unity_up9/"  data-link="instagram" target="_blank" rel="noopener noreferrer"
         >Instagram ↗</a
       ><small>© 2026 Unity Tokyo</small>
     </footer>

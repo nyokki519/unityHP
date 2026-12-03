@@ -23,9 +23,11 @@ css = (root / 'style.css').read_text()
 css = re.sub(r'assets/fonts/[A-Za-z0-9-]+\.woff2', lambda m: 'data:font/woff2;base64,' + base64.b64encode((root / m.group(0)).read_bytes()).decode(), css)
 html = re.sub(r'<link[^>]*id="site-styles"[^>]*>', lambda _: '<style>' + css + '</style>', html)
 html = re.sub(r'<noscript>\s*<link[^>]*href="style\.css[^"\s]*"[^>]*>\s*</noscript>', '', html)
+html = html.replace('href="cafe-community/"', 'href="https://nyokki519.github.io/unityHP/cafe-community/"')
 for name in ('content.js', 'event-feed.js', 'script.js', 'intro.js', 'growth-tracker.js'):
     html = re.sub(r'<script src="' + re.escape(name) + r'(?:\?[^"\s]+)?" (?:defer|async)></script>', '', html)
 html = html.replace('</body>', '<script>' + content + '</script><script>' + (root / 'event-feed.js').read_text() + '</script><script>' + script + '</script></body>')
+html = re.sub(r'<source type="image/avif"[^>]*>', '', html)
 html = re.sub(image_paths, embed, html)
 notices = ['assets/fonts/Cormorant-Garamond-LICENSE.txt', 'assets/images/PHOTO-CREDITS.md', 'assets/licenses/Flutter-Gallery-Assets-LICENSE.txt', 'assets/licenses/Ivan-Fonin-CC0.txt']
 html = html.replace('</head>', '\n'.join('<!--\n' + (root / name).read_text().replace('-->', '-- >') + '\n-->' for name in notices) + '\n</head>')
