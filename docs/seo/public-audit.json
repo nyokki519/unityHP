@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T22:17:48.038949+00:00",
+  "checkedAt": "2026-12-06T04:34:07.649318+00:00",
   "homepage": {
     "httpStatus": 200,
     "canonical": "https://nyokki519.github.io/unityHP/",
@@ -13,11 +13,16 @@
       "httpStatus": 200
     },
     {
+      "url": "https://nyokki519.github.io/unityHP/events/",
+      "httpStatus": 200
+    },
+    {
       "url": "https://nyokki519.github.io/unityHP/sitemap.xml",
       "httpStatus": 200,
       "urls": [
         "https://nyokki519.github.io/unityHP/",
-        "https://nyokki519.github.io/unityHP/cafe-community/"
+        "https://nyokki519.github.io/unityHP/cafe-community/",
+        "https://nyokki519.github.io/unityHP/events/"
       ]
     },
     {
@@ -39,7 +44,7 @@
       "url": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
       "httpStatus": 200,
       "status": "retrieved",
-      "sha256": "bbcb24e3d80b91085f367d4834b3727a5536a9de7c11fd5786833528de22e750",
+      "sha256": "2a512013b0f6834255dd982308f39bb015cbca8837a3f8fb76aea6d37458ca44",
       "excerpts": [
         "eds the number of results for the query, the response will be a successful response with zero rows. dataState string [ Optional ] If \"all\" (case-insensitive), data will include fresh data .\n          If \"final\" (case-insensitive) or if this parameter is omitted, the returned data will include only finalized data.\n          If \"hourly_all\" (case-insensitive), data will include hourly breakdown. This will indicate that hourly data includes partial data and should be used when grouping by the HOUR API dimension. Response Results are grouped according to the dimensions specified in the request. Al",
         "sts\" : [ { \"dimension\" : string , \"expressions\" : [ string ] } ] } ], \"aggregationType\" : string , \"rowLimit\" : integer , \"startRow\" : integer } Property name Value Description Notes startDate string [ Required ] Start date of the requested date range, in YYYY-MM-DD format, in PT time (UTC - 7:00/8:00) . Must be less than or equal to the end date. This value is included in the range. endDate string [ Required ] End date of the requested date range, in YYYY-MM-DD format, in PT time (UTC - 7:00/8:00). Must be greater than or equal to the start date. This value is included in the range. dimension"
@@ -50,7 +55,7 @@
       "url": "https://developers.google.com/webmaster-tools/v1/urlInspection.index/inspect",
       "httpStatus": 200,
       "status": "retrieved",
-      "sha256": "a49a185815d81ecd2e1fbb5b51b99c577102f712ba42c0787df6bc60d7fe22a3",
+      "sha256": "3b2b448aef717a2059a75a4b306c72126463b08752039f4fefe63c7c4b4f2161",
       "excerpts": [
         "st body JSON representation Response body JSON representation Authorization Scopes Try it! View the indexed, or indexable, status of the provided URL. Presently only the status of the version in the Google index is available; you cannot test the indexability of a live URL. HTTP request POST https://searchconsole.googleapis.com/v1/urlInspection/index:inspect The URL uses gRPC Transcoding syntax. Request body The request body contains data with the following structure: JSON representation { \"inspectionUrl\" : string , \"siteUrl\" : string , \"languageCode\" : string } Fields inspectionUrl string Requ",
         "x. Request body The request body contains data with the following structure: JSON representation { \"inspectionUrl\" : string , \"siteUrl\" : string , \"languageCode\" : string } Fields inspectionUrl string Required. Fully-qualified URL to inspect. Must be under the property specified in \"siteUrl\". siteUrl string Required. The URL of the property as defined in Search Console. Note that\n                      URL-prefix properties must include a trailing / mark. Examples: https://www.example.com/ for a URL-prefix property, or sc-domain:example.com for a Domain property. languageCode string Optional. A",
@@ -62,7 +67,7 @@
       "url": "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics",
       "httpStatus": 200,
       "status": "retrieved",
-      "sha256": "480d15e30b221e989842fd24868587d43651d9b319eb815de6fcbb28134ec6cb",
+      "sha256": "e9b326b4f6c1759da21991d6cbd6cf1873822db8dc496a17e06828c18e55fde6",
       "excerpts": [
         "nd the JavaScript SEO basics Fix search-related JavaScript problems Fix lazy-loaded content Dynamic rendering as a workaround Page and content metadata Page metadata Meta tags Meta tags and HTML attributes that Google supports Robots meta tag, data-nosnippet, and X-Robots-Tag noindex rel attributes Removals Control what you share with Google Page removals Image removals Redacted information Site moves and changes Redirects and Google Search Site moves Changing your hosting Move a site with URL changes A/B testing Temporarily pause or disable a website Ranking Overview Our principles for rankin",
         "t Dynamic rendering as a workaround Page and content metadata Page metadata Meta tags Meta tags and HTML attributes that Google supports Robots meta tag, data-nosnippet, and X-Robots-Tag noindex rel attributes Removals Control what you share with Google Page removals Image removals Redacted information Site moves and changes Redirects and Google Search Site moves Changing your hosting Move a site with URL changes A/B testing Temporarily pause or disable a website Ranking Overview Our principles for ranking results How ranking systems and updates work A guide to Google Search ranking systems Ho"
@@ -73,7 +78,7 @@
       "url": "https://help.instagram.com/147542625391305/",
       "httpStatus": 200,
       "status": "not_verified",
-      "sha256": "261f6c3e8b98ba189641fda7a40d9624a0dcddd9c3ecce8160aceef45b953ac3",
+      "sha256": "24561b92c31a27ae6a1b3626901662c65064236c6cf47d9b4557fbfc68af3294",
       "excerpts": []
     },
     {
@@ -89,7 +94,7 @@
       "url": "https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/insights/",
       "httpStatus": 200,
       "status": "retrieved",
-      "sha256": "dac6ebc060191c5f653a56566f22cb28ec6810b096d9b2a17024dc4fe06aa834",
+      "sha256": "e7de73b6f4b03f248c2adc4847b00757598df363b77c203b4b661f18960e8b75",
       "excerpts": [
         "Instagram Platform insights | Meta for Developers Build with us Docs Blog Resources Developer centers Login Instagram Platform Instagram Platform Social Integrations Instagram Platform Instagram Platform Overview Create an app Instagram API with Unified Login Overview Get started Business onboarding Authentication and access tokens Migration Permissions Eligibility and troubleshooting Instagram API with Instagram Login Instagram API with Instagram Login Migration guide Business Login for Instagram Get started Mess",
         "h Unified Login Overview Get started Business onboarding Authentication and access tokens Migration Permissions Eligibility and troubleshooting Instagram API with Instagram Login Instagram API with Instagram Login Migration guide Business Login for Instagram Get started Messaging Messaging User Profile API Quick Replies Generic Template Button Template Sender Actions Persistent Menu Ice Breakers ig.me Welcome message ads Conversations API Mentions Instagram API with Facebook Login Instagram API with Facebook Login Get started Facebook Login for Business Business Discovery Creator Discovery API",
