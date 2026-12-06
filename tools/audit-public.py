@@ -28,7 +28,10 @@ def main():
  while True:
   try:status,headers,home=get(BASE+'?seo-check='+str(int(time.time())))
   except Exception:status,headers=0,{}
-  if status==200 and expected in home:break
+  if status==200 and expected in home and 'href="events/"' in home:
+   try:event_status,_,_=get(BASE+'events/?seo-check='+str(int(time.time())))
+   except Exception:event_status=0
+   if event_status==200:break
   if time.time()>deadline:raise SystemExit('published_homepage_version_not_verified')
   time.sleep(10)
  report={'checkedAt':datetime.now(timezone.utc).isoformat(),'homepage':{'httpStatus':status,'canonical':BASE,'initialHtmlMembers':all(x in home.split('<body>',1)[-1] for x in ['やぶ（矢吹）','さやか','にょっき','みちか','いけちゃん']),'googleIndexStatus':'unknown','xRobotsTag':headers.get('X-Robots-Tag')},'resources':[],'officialResearch':[],'limitations':['HTTP and markup checks do not prove Google indexing or field Core Web Vitals.','GSC and Instagram account settings require authenticated access.']}
@@ -38,13 +41,17 @@ def main():
  assert not re.search(r'<meta\b[^>]*name="(?:robots|googlebot)"[^>]*content="[^"]*noindex',home,re.I),'meta_noindex'
  for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>',home,re.S):json.loads(block)
  assert '"@type":"Organization"' in home,'organization_missing'
- for path in ['cafe-community/','sitemap.xml','robots.txt','googledd387772a63fca83.html','assets/images/gallery-1-1400.webp']:
+ for path in ['cafe-community/','events/','sitemap.xml','robots.txt','googledd387772a63fca83.html','assets/images/gallery-1-1400.webp']:
   st,h,text=get(BASE+path);assert st==200,('resource_unavailable',path,st)
   item={'url':BASE+path,'httpStatus':st}
   if path=='sitemap.xml':
-   doc=ET.fromstring(text);item['urls']=[x.text for x in doc.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')];assert BASE in item['urls'] and BASE+'cafe-community/' in item['urls']
+   doc=ET.fromstring(text);item['urls']=[x.text for x in doc.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')];assert {BASE,BASE+'cafe-community/',BASE+'events/'}.issubset(item['urls'])
   if path.startswith('google'):assert text.strip()=='google-site-verification: '+path,'verification_mismatch'
-  if path=='cafe-community/':assert '参加費' in text and '一人' in text
+  if path=='cafe-community/':assert '参加費' in text and '一人' in text and 'href="../events/"' in text
+  if path=='events/':
+   assert 'href="'+BASE+'events/"' in text,'events_canonical_mismatch'
+   assert 'id="monthly-event-list"' in text and 'href="https://tunagate.com/circle/93279"' in text,'events_missing_schedule_or_fallback'
+   assert 'noindex' not in h.get('X-Robots-Tag','').lower(),'events_header_noindex'
   report['resources'].append(item)
  root='https://nyokki519.github.io/robots.txt';st,h,text=get(root)
  rp=RobotFileParser();rp.parse(text.splitlines());report['originRobots']={'url':root,'httpStatus':st,'googlebotAllowed':True if st==404 else rp.can_fetch('Googlebot',BASE) if st==200 else None}

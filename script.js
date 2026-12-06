@@ -322,6 +322,7 @@
     });
   }
   const gallery = document.querySelector("#gallery-list");
+  if (!gallery) return;
   gallery.replaceChildren();
   const scenes = content.gallery.filter((scene) =>
     safeImageUrl(content.photos[scene.photo]?.src),

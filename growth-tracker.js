@@ -27,7 +27,7 @@
   }catch{return null;}
  }
  function start(w){
-  if(w.location.origin!=='https://nyokki519.github.io'||!['/unityHP/','/unityHP/cafe-community/','/Unity_S/'].includes(w.location.pathname))return;
+  if(w.location.origin!=='https://nyokki519.github.io'||!['/unityHP/','/unityHP/cafe-community/','/unityHP/events/','/Unity_S/'].includes(w.location.pathname))return;
   let journey=null;try{journey=createJourney({navigator:w.navigator,url:w.location.href,referrer:w.document.referrer,storage:w.sessionStorage,uuid:()=>w.crypto.randomUUID()},Date.now());}catch{}if(!journey)return;
   const sent=new Set();let stopped=false;
   function record(stage){

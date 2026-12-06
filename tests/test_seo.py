@@ -20,3 +20,13 @@ class SeoTest(unittest.TestCase):
   self.assertEqual((ROOT/'googledd387772a63fca83.html').read_text().strip(),'google-site-verification: googledd387772a63fca83.html')
  def test_canonical_and_noindex(self):
   s=(ROOT/'index.html').read_text();self.assertIn('href="https://nyokki519.github.io/unityHP/"',s);self.assertNotIn('noindex',s.lower())
+ def test_discoverable_event_page_has_canonical_and_no_javascript_fallback(self):
+  event_url='https://nyokki519.github.io/unityHP/events/'
+  event_page=(ROOT/'events/index.html').read_text()
+  self.assertIn(f'<link rel="canonical" href="{event_url}">',event_page)
+  self.assertEqual(event_page.count('<h1>'),1)
+  self.assertIn('https://tunagate.com/circle/93279',event_page)
+  self.assertIn('href="events/"',(ROOT/'index.html').read_text())
+  self.assertIn('href="../events/"',(ROOT/'cafe-community/index.html').read_text())
+  locs=ET.parse(ROOT/'sitemap.xml').iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
+  self.assertIn(event_url,[node.text for node in locs])
